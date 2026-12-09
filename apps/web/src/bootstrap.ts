@@ -1,7 +1,10 @@
-import { mountBootDraftComposer, teardownBootDraftComposer } from "./bootComposerHandoff";
+import {
+  mountBootDraftComposer,
+  scheduleInitialBootReveal,
+  teardownBootDraftComposer,
+} from "./bootComposerHandoff";
 import { showBootError } from "./lib/bootError";
 import { chunkLoadState, handleChunkLoadErrors } from "./lib/chunkReloadGuard";
-import { scheduleInitialBootReveal } from "./lib/initialBootReveal";
 
 handleChunkLoadErrors();
 

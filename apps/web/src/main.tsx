@@ -6,13 +6,12 @@ import "./index.css";
 
 import { trackKeyboardLayout } from "./keyboardLayout";
 import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
-import { flushBootComposerCommit } from "./bootComposerHandoff";
+import { flushBootComposerCommit, scheduleInitialBootReveal } from "./bootComposerHandoff";
 import { isElectron } from "./env";
 import { startAppServices } from "./appInit";
 import { AppRoot } from "./AppRoot";
 import { whenLocaleReady } from "./i18n/runtime";
 import { chunkLoadState } from "./lib/chunkReloadGuard";
-import { scheduleInitialBootReveal } from "./lib/initialBootReveal";
 
 const BOOT_FONTS_TIMEOUT_MS = 250;
 
