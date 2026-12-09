@@ -282,19 +282,11 @@ export const allEnvironmentShellsBootstrappedAtom = Atom.make((get) => {
   if (!get(bootShellHydrationReadyAtom)) {
     return false;
   }
-  const catalog = AsyncResult.value(get(environmentCatalog.catalogAtom));
-  if (Option.isNone(catalog) || !catalog.value.isReady) {
+  const catalog = get(environmentCatalog.catalogValueAtom);
+  if (!catalog.isReady || !catalogHasExpectedPrimary(catalog, expectsPrimaryEnvironment())) {
     return false;
   }
-  if (
-    expectsPrimaryEnvironment() &&
-    !Array.from(catalog.value.entries.values()).some(
-      (entry) => entry.target._tag === "PrimaryConnectionTarget",
-    )
-  ) {
-    return false;
-  }
-  for (const environmentId of enabledEnvironmentIds(catalog.value)) {
+  for (const environmentId of enabledEnvironmentIds(catalog)) {
     if (Option.isSome(get(environmentShell.stateValueAtom(environmentId)).snapshot)) {
       continue;
     }
@@ -302,7 +294,11 @@ export const allEnvironmentShellsBootstrappedAtom = Atom.make((get) => {
       get(environmentCatalog.stateAtom(environmentId)),
       () => AVAILABLE_CONNECTION_STATE,
     );
-    if (connectionProjectionPhase(connection) !== "disconnected") {
+    // An enabled environment only reads as available until its supervisor publishes.
+    if (
+      connection.phase === "available" ||
+      connectionProjectionPhase(connection) !== "disconnected"
+    ) {
       return false;
     }
     if (connection.phase === "backoff" && connection.desired && connection.attempt <= 2) {
@@ -318,6 +314,13 @@ function catalogIsComplete(
   requiresPrimaryEnvironment: boolean,
 ): boolean {
   if (!catalog.isReady || catalog.entries.size === 0) return false;
+  return catalogHasExpectedPrimary(catalog, requiresPrimaryEnvironment);
+}
+
+function catalogHasExpectedPrimary(
+  catalog: EnvironmentCatalogState,
+  requiresPrimaryEnvironment: boolean,
+): boolean {
   return (
     !requiresPrimaryEnvironment ||
     Array.from(catalog.entries.values()).some(

@@ -11,7 +11,7 @@ const AGENT_FEEDBACK_INSTRUCTIONS = {
 
 /** Session-invariant; harnesses with a native system-prompt append can carry it once per session. */
 export const PULL_REQUEST_LINKING_INSTRUCTIONS = `<pull_request_linking>
-On PR create/takeover/push: call link_pull_request or link_pull_requests next (full URL, every stack layer; pull_request_create links for you; host/forge CLIs don't; if linking fails, say so); skip read/review/background PRs. Prefer pull_request_* tools, ci_logs, and ci_rerun over forge CLIs; if the user asks for a CLI, use it.
+On PR create/takeover/push: call link_pull_request or link_pull_requests next (full URL, every stack layer; pull_request_create links for you; host/forge CLIs don't; if linking fails, say so); skip read/review/background PRs. When pull_request_* tools are listed, use them, ci_logs, and ci_rerun for PRs and checks, not forge CLIs, unless the user asks.
 Monitor/babysit or wait on checks/reviews for requested work (e.g. merge), even after an earlier unwatch: finish branch updates and push first, call watch_pull_request, and end your turn (no sleep, loops, gh --watch, Monitor, or ScheduleWakeup); otherwise act now or hand back. Links and watches persist across pushes; call unwatch_pull_request before handback.
 Delegated children never watch, even if the brief says babysit; last line: PR <full URL>, head <SHA>, checks and reviews <state>.
 If available, call link_issue for each issue you take on or file, even via CLI; skip issues you only read.

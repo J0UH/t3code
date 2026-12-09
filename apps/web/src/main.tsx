@@ -12,9 +12,9 @@ import { startAppServices } from "./appInit";
 import { AppRoot } from "./AppRoot";
 import { whenLocaleReady } from "./i18n/runtime";
 import { chunkLoadState } from "./lib/chunkReloadGuard";
+import { scheduleInitialBootReveal } from "./lib/initialBootReveal";
 
 const BOOT_FONTS_TIMEOUT_MS = 250;
-const BOOT_REVEAL_FAILSAFE_MS = 100;
 
 function waitForFontsReady(timeoutMs: number): Promise<void> {
   const fontsReady = document.fonts?.ready;
@@ -30,57 +30,6 @@ function waitForFontsReady(timeoutMs: number): Promise<void> {
     const timer = globalThis.setTimeout(finish, timeoutMs);
     void fontsReady.then(finish, finish);
   });
-}
-
-function consumeInitialBootRevealMarker(): boolean {
-  try {
-    if (window.sessionStorage.getItem("t3code:initial-reveal-pending-v1") !== "1") {
-      return false;
-    }
-    window.sessionStorage.removeItem("t3code:initial-reveal-pending-v1");
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function schedulePostCommitReveal(): void {
-  if (typeof window.desktopBridge?.revealWindow !== "function") return;
-  if (!consumeInitialBootRevealMarker()) return;
-  let revealed = false;
-  let frameA: number | null = null;
-  let frameB: number | null = null;
-  let failsafeTimer: ReturnType<typeof globalThis.setTimeout> | null = null;
-  const revealOnce = () => {
-    if (revealed) return;
-    revealed = true;
-    if (frameA !== null && typeof window.cancelAnimationFrame === "function") {
-      window.cancelAnimationFrame(frameA);
-      frameA = null;
-    }
-    if (frameB !== null && typeof window.cancelAnimationFrame === "function") {
-      window.cancelAnimationFrame(frameB);
-      frameB = null;
-    }
-    if (failsafeTimer !== null) {
-      globalThis.clearTimeout(failsafeTimer);
-      failsafeTimer = null;
-    }
-    void window.desktopBridge?.revealWindow().catch(() => undefined);
-  };
-  // Race 2x rAF with a 100ms timer so hidden Wayland compositors that pause rAF still reveal.
-  failsafeTimer = globalThis.setTimeout(revealOnce, BOOT_REVEAL_FAILSAFE_MS);
-  if (typeof window.requestAnimationFrame === "function") {
-    frameA = window.requestAnimationFrame(() => {
-      frameA = null;
-      frameB = window.requestAnimationFrame(() => {
-        frameB = null;
-        revealOnce();
-      });
-    });
-  } else {
-    revealOnce();
-  }
 }
 
 const stopTrackingKeyboardLayout = trackKeyboardLayout();
@@ -129,7 +78,7 @@ export const startup = Promise.all([
         )}
       </React.StrictMode>,
     );
-    schedulePostCommitReveal();
+    scheduleInitialBootReveal();
   })
   .catch((error: unknown) => {
     if (chunkLoadState.reloadScheduled) return;
