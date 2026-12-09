@@ -1,6 +1,7 @@
 import { mountBootDraftComposer, teardownBootDraftComposer } from "./bootComposerHandoff";
 import { showBootError } from "./lib/bootError";
 import { chunkLoadState, handleChunkLoadErrors } from "./lib/chunkReloadGuard";
+import { scheduleInitialBootReveal } from "./lib/initialBootReveal";
 
 handleChunkLoadErrors();
 
@@ -19,6 +20,9 @@ const mountedBootDraftComposer = mountBootDraftComposer({
   onTypingActivity: () => extendHydrateForTyping?.(),
   onCompositionChange: (composing) => updateCompositionState?.(composing),
 });
+if (mountedBootDraftComposer) {
+  scheduleInitialBootReveal();
+}
 
 function loadMain(): Promise<void> {
   // Shared dev chunks need the React refresh preamble first. Catch failures before React mounts.
