@@ -381,11 +381,9 @@ function RootRouteBranch() {
   const appHosts = (
     <>
       <DeferredRootHosts>
+        {/* Pairing links confirm through ConfirmDialogHost, so this mounts alongside it. */}
         {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
-          <>
-            <LazyDesktopAppActivationCoordinator />
-            <LazyDesktopWebLinkCoordinator />
-          </>
+          <LazyDesktopWebLinkCoordinator />
         ) : null}
         {isElectron ? <LazyRunningThreadKeepAlive /> : null}
         <LazySnapShotCoordinator />
@@ -428,6 +426,11 @@ function RootRouteBranch() {
     <>
       <DeferredRootHosts>
         <LazyChatGptWelcomeCoordinator />
+        {/* Outside the Welcome/app branch: leaving Welcome remounts that subtree, which would drop
+            an activation in flight, such as the one that opens a project from Welcome. */}
+        {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
+          <LazyDesktopAppActivationCoordinator />
+        ) : null}
       </DeferredRootHosts>
       {isWelcome ? (
         <>
